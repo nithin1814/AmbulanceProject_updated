@@ -3,125 +3,382 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MetroFlow Emergency Response - Dispatch Portal</title>
+    <title>MetroFlow Emergency Response - Station Master Portal</title>
     <style>
         :root {
             --bg-deep: #0a0e14;
-            --bg-panel: rgba(18, 25, 35, 0.7);
+            --bg-panel: rgba(18, 25, 35, 0.85);
+            --bg-card: rgba(12, 18, 26, 0.92);
             --text-primary: #f1f1f1;
             --text-secondary: #aaaaaa;
             --cyan-primary: #00c6ff;
-            --cyan-hover: #0088cc;
             --teal-accent: #00f2fe;
             --green-signal: #28a745;
             --red-signal: #dc3545;
             --amber-signal: #ffc107;
-            --shadow-md: 0 4px 20px rgba(0,0,0,0.5);
+            --border-subtle: #2b3646;
+            --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.55);
         }
+
+        * { box-sizing: border-box; }
 
         body, html {
             margin: 0;
             padding: 0;
-            height: 100%;
+            min-height: 100%;
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             background-color: var(--bg-deep);
             color: var(--text-primary);
-            overflow: hidden;
             display: flex;
             flex-direction: column;
         }
 
-        /* Attractive, dynamically generated animated background */
         #background-canvas {
-            position: absolute;
+            position: fixed;
             top: 0; left: 0;
             width: 100%; height: 100%;
             z-index: -1;
-            opacity: 0.6;
+            opacity: 0.55;
         }
 
-        /* Layout Structure */
         header {
             background-color: var(--bg-panel);
-            backdrop-filter: blur(10px);
-            padding: 15px 40px;
+            backdrop-filter: blur(12px);
+            padding: 14px 28px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid #333;
+            flex-wrap: wrap;
+            gap: 14px;
+            border-bottom: 1px solid var(--border-subtle);
             z-index: 100;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
         }
 
         header h1 {
             margin: 0;
-            font-size: 24px;
+            font-size: 22px;
             text-transform: uppercase;
             letter-spacing: 2px;
             background: linear-gradient(to right, #ffffff, var(--cyan-primary));
+            background-clip: text;
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-tab:hover { border-color: var(--cyan-primary); color: #fff; }
+        .nav-tab.active {
+            background: linear-gradient(45deg, rgba(0, 198, 255, 0.22), rgba(0, 242, 254, 0.14));
+            border-color: var(--cyan-primary);
+            color: #fff;
+            box-shadow: 0 0 14px rgba(0, 198, 255, 0.25);
+        }
+
+        .tab-badge {
+            background: var(--red-signal);
+            color: #fff;
+            font-size: 11px;
+            padding: 1px 6px;
+            border-radius: 10px;
+            display: none;
+        }
+        .tab-badge.visible { display: inline-block; animation: pulse 1.4s infinite; }
+
         .header-status {
-            font-size: 14px;
+            font-size: 12px;
             color: var(--text-secondary);
             display: flex;
             align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
+        .operator-badge {
+            background: rgba(0, 198, 255, 0.12);
+            border: 1px solid rgba(0, 198, 255, 0.35);
+            color: #dff7ff;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .status-indicator { display: flex; align-items: center; font-weight: 600; }
         .status-dot {
-            width: 8px; height: 8px;
-            background-color: var(--green-signal);
+            width: 9px; height: 9px;
+            background-color: var(--amber-signal);
             border-radius: 50%;
-            margin-right: 8px;
-            box-shadow: 0 0 10px var(--green-signal);
+            margin-right: 7px;
+            box-shadow: 0 0 10px var(--amber-signal);
         }
+        .status-dot.connected { background-color: var(--green-signal); box-shadow: 0 0 10px var(--green-signal); }
+        .status-dot.offline { background-color: var(--red-signal); box-shadow: 0 0 10px var(--red-signal); }
 
-        /* The Main Portal View */
+        .btn-audio {
+            padding: 6px 11px;
+            background: #1b2430;
+            border: 1px solid #3c4b60;
+            color: var(--cyan-primary);
+            border-radius: 5px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .btn-audio:hover { background: #253242; }
+
+        .btn-logout {
+            padding: 6px 11px;
+            background: rgba(220, 53, 69, 0.18);
+            border: 1px solid var(--red-signal);
+            color: #ff9b9e;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-logout:hover { background: var(--red-signal); color: #fff; }
+
+        /* 800m Global Alert Banner */
+        #alert-banner-800m {
+            display: none;
+            background: linear-gradient(90deg, rgba(220, 53, 69, 0.94), rgba(185, 28, 28, 0.96));
+            color: #fff;
+            padding: 12px 32px;
+            border-bottom: 2px solid #ff8585;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            z-index: 99;
+        }
+        #alert-banner-800m.active { display: flex; }
+
+        .alert-banner-text { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        .alert-banner-actions { display: flex; gap: 10px; }
+        .btn-banner {
+            padding: 6px 14px;
+            border-radius: 5px;
+            border: 1px solid #fff;
+            background: rgba(0, 0, 0, 0.35);
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-banner:hover { background: #fff; color: #b91c1c; }
+
         #main-portal {
             flex-grow: 1;
-            padding: 40px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            padding: 24px 32px;
+            max-width: 1480px;
+            width: 100%;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 370px;
+            gap: 24px;
         }
 
-        /* Real-World Dashboard Simulation */
-        .dashboard {
-            width: 100%;
-            max-width: 1400px;
-            display: grid;
-            grid-template-columns: 1fr 1fr 380px;
-            grid-gap: 30px;
-        }
+        .dashboard-view { display: none; flex-direction: column; gap: 22px; }
+        .dashboard-view.active { display: flex; }
 
         .dashboard-panel {
             background: var(--bg-panel);
             backdrop-filter: blur(15px);
             border-radius: 12px;
-            padding: 30px;
-            border: 1px solid #333;
+            padding: 24px;
+            border: 1px solid var(--border-subtle);
             box-shadow: var(--shadow-md);
         }
 
         .dashboard-panel h3 {
             margin-top: 0;
-            margin-bottom: 25px;
+            margin-bottom: 18px;
             color: #fff;
-            border-bottom: 1px solid #333;
-            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 12px;
             text-transform: uppercase;
-            font-size: 18px;
+            font-size: 16px;
             letter-spacing: 1px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
-        /* Vehicle Monitor Styling */
-        .vehicle-id { color: var(--cyan-primary); font-weight: bold; font-size: 1.2em; }
-        .data-point { margin-bottom: 15px; display: flex; justify-content: space-between; font-size: 15px;}
-        .data-label { color: var(--text-secondary); }
-        .data-value { color: #fff; font-family: 'Courier New', monospace;}
+        .arrival-callout {
+            background: rgba(0, 198, 255, 0.1);
+            border: 1px solid var(--cyan-primary);
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .arrival-callout.radar-critical {
+            background: rgba(220, 53, 69, 0.2);
+            border-color: var(--red-signal);
+            box-shadow: 0 0 18px rgba(220, 53, 69, 0.35);
+        }
 
-        /* Status Pill */
+        .lanes-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 1100px) {
+            #main-portal { grid-template-columns: 1fr; }
+            .lanes-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .lane-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transition: all 0.25s ease;
+        }
+        .lane-card.lane-green { border-color: var(--green-signal); box-shadow: 0 0 18px rgba(40, 167, 69, 0.25); }
+        .lane-card.lane-ambulance { border-width: 2px; border-color: var(--amber-signal); }
+        .lane-card.lane-ambulance.lane-green { border-color: var(--green-signal); }
+
+        .lane-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+        .lane-dir { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
+
+        .ambulance-tag {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: rgba(255, 193, 7, 0.2);
+            color: var(--amber-signal);
+            border: 1px solid var(--amber-signal);
+            margin-bottom: 12px;
+            min-height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .ambulance-tag.empty { visibility: hidden; }
+
+        .signal-housing {
+            width: 52px;
+            height: 114px;
+            background-color: #111;
+            border-radius: 12px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border: 2px solid #333;
+            margin-bottom: 12px;
+        }
+
+        .bulb {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background-color: #222;
+            margin: 0 auto;
+            transition: all 0.2s ease;
+        }
+        .bulb.red.on { background-color: var(--red-signal); box-shadow: 0 0 18px var(--red-signal); }
+        .bulb.green.on { background-color: var(--green-signal); box-shadow: 0 0 18px var(--green-signal); }
+
+        .signal-state-label { font-size: 12px; font-weight: 700; letter-spacing: 1px; margin-bottom: 10px; }
+        .state-red { color: var(--red-signal); }
+        .state-green { color: var(--green-signal); }
+
+        .btn-dashboard {
+            width: 100%;
+            padding: 10px 14px;
+            background: #232d3a;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .btn-dashboard:hover:not(:disabled) { background: #333f4f; border-color: var(--cyan-primary); }
+        .btn-green-action {
+            background: rgba(40, 167, 69, 0.22);
+            border-color: var(--green-signal);
+            color: #7dff9b;
+        }
+        .btn-green-action:hover:not(:disabled) { background: var(--green-signal); color: #fff; }
+
+        .btn-trigger {
+            background: linear-gradient(45deg, var(--cyan-primary), var(--teal-accent));
+            border: none;
+            color: #061018;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .btn-trigger:hover:not(:disabled) { opacity: 0.92; box-shadow: 0 0 18px rgba(0, 242, 254, 0.65); }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            background: #121923;
+            color: #fff;
+            border: 1px solid #3c4b60;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .next-junction-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 14px;
+            align-items: end;
+        }
+        @media (max-width: 768px) { .next-junction-grid { grid-template-columns: 1fr; } }
+
+        .form-group label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+        .forward-status { margin-top: 12px; font-size: 13px; color: var(--teal-accent); min-height: 20px; }
+
+        .details-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 28px; }
+        .data-point {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 14px;
+        }
+        .data-label { color: var(--text-secondary); }
+        .data-value { color: #fff; font-family: 'Courier New', monospace; font-weight: 600; }
+
         .status-pill {
             padding: 3px 10px;
             border-radius: 12px;
@@ -131,251 +388,645 @@
         }
         .status-verified { background-color: rgba(40, 167, 69, 0.2); color: var(--green-signal); border: 1px solid var(--green-signal); }
         .status-pending { background-color: rgba(255, 193, 7, 0.2); color: var(--amber-signal); border: 1px solid var(--amber-signal); }
+        .status-idle { background-color: rgba(170, 170, 170, 0.15); color: var(--text-secondary); border: 1px solid #555; }
 
-        /* Modern Dashboard Buttons */
-        .btn-dashboard {
-            width: 100%;
-            margin-top: 15px;
-            padding: 12px;
-            background: #232d3a;
-            color: #fff;
-            border: 1px solid #444;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-size: 14px;
+        .radar-verification-box {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            background: rgba(255, 193, 7, 0.08);
+            border: 1px solid var(--amber-signal);
+            display: none;
         }
-        .btn-dashboard:hover {
-            background: #333f4f;
-            border-color: #555;
-        }
-        .btn-trigger {
-            background: linear-gradient(45deg, var(--cyan-primary), var(--teal-accent));
-            border: none;
-            color: #fff;
-            font-weight: bold;
-            text-transform: uppercase;
-        }
-        .btn-trigger:hover {
-            opacity: 0.9;
-            box-shadow: 0 0 20px rgba(0, 242, 254, 0.7);
-        }
+        .radar-verification-box.visible { display: block; }
+        .radar-verification-box.verified-state { background: rgba(40, 167, 69, 0.1); border-color: var(--green-signal); }
 
-        /* Traffic Signal Visual */
-        .signal-system { display: flex; justify-content: center; gap: 40px; margin-top: 30px; }
-        .signal-light {
-            width: 60px;
-            height: 160px;
-            background-color: #111;
-            border-radius: 15px;
-            padding: 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            border: 2px solid #333;
-        }
-        .light {
-            width: 100%; height: 100%;
-            border-radius: 50%;
-            background-color: #222;
-            transition: background 0.2s;
-        }
-        .signal-active-red #light-red { background-color: var(--red-signal); box-shadow: 0 0 20px var(--red-signal); }
-        .signal-active-green #light-green { background-color: var(--green-signal); box-shadow: 0 0 20px var(--green-signal); }
+        .test-controls-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .test-buttons-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 18px; }
 
-        /* System Log */
         .sys-log {
-            height: 300px;
-            background: rgba(0,0,0,0.3);
+            height: 540px;
+            background: rgba(0, 0, 0, 0.45);
             border-radius: 8px;
-            padding: 15px;
+            padding: 14px;
             font-family: 'Courier New', monospace;
-            color: #0f0;
-            font-size: 13px;
+            color: #4af626;
+            font-size: 12px;
             overflow-y: auto;
-            border: 1px solid #333;
+            border: 1px solid var(--border-subtle);
         }
-        .log-entry { margin-bottom: 8px; line-height: 1.4; }
+        .log-entry { margin-bottom: 9px; line-height: 1.45; border-bottom: 1px dashed rgba(255, 255, 255, 0.06); padding-bottom: 6px; }
         .log-time { color: var(--cyan-primary); }
+        .log-warn { color: var(--amber-signal); }
+        .log-alert { color: #ff6b6b; font-weight: bold; }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
     </style>
 </head>
 <body>
 
-    <!-- Professional Background Layer -->
     <canvas id="background-canvas"></canvas>
 
-    <!-- Professional Header -->
     <header>
-        <h1>MetroFlow</h1>
+        <div class="brand-group">
+            <h1>MetroFlow</h1>
+            <nav class="nav-tabs">
+                <button id="tab-btn-signal" class="nav-tab active" onclick="switchDashboard('signal')">
+                    1. Station Master Signal Control
+                </button>
+                <button id="tab-btn-verification" class="nav-tab" onclick="switchDashboard('verification')">
+                    2. Ambulance Details & Case Verification
+                    <span id="verify-nav-badge" class="tab-badge">1</span>
+                </button>
+                <button id="tab-btn-test" class="nav-tab" onclick="switchDashboard('test')">
+                    3. Sample Test
+                </button>
+            </nav>
+        </div>
+
         <div class="header-status">
-            <div class="status-dot"></div>
-            Dispatch Portal Active [NYC CENTRAL]
+            <span id="operator-display" class="operator-badge">OFFICER-ALEX | Junction 4</span>
+            <button class="btn-audio" onclick="unlockAndTestBeep()">🔊 Test Beep</button>
+            <div class="status-indicator">
+                <div id="backend-dot" class="status-dot"></div>
+                <span id="backend-status-text">Connecting...</span>
+            </div>
+            <button class="btn-logout" onclick="handleLogout()">Logout</button>
         </div>
     </header>
 
-    <!-- Main Content Area -->
-    <div id="main-portal">
-        <div id="simulation-dashboard" class="dashboard">
-            
-            <!-- Panel 1: Vehicle Telemetry -->
-            <div class="dashboard-panel">
-                <h3>Live Vehicle Monitor</h3>
-                <div class="data-point">
-                    <span class="data-label">Vehicle ID:</span>
-                    <span class="data-value vehicle-id">AMB-101</span>
-                </div>
-                <div class="data-point">
-                    <span class="data-label">Type:</span>
-                    <span class="data-value">Emergency Transport</span>
-                </div>
-                <div class="data-point">
-                    <span class="data-label">Location (ETA):</span>
-                    <span class="data-value">Junction 4 (3.2 min)</span>
-                </div>
-                <div class="data-point">
-                    <span class="data-label">Distance to Target:</span>
-                    <span class="data-value"><span id="dist">600</span> m</span>
-                </div>
-                <div class="data-point">
-                    <span class="data-label">Verification:</span>
-                    <span id="ver-pill" class="status-pill status-pending">PENDING</span>
-                </div>
-
-                <div style="margin-top: 30px;">
-                    <button class="btn-dashboard" onclick="sys_verify()">Simulate Station Master: Verify Case</button>
-                    <button class="btn-dashboard" onclick="sys_move(350)">Simulate GPS: Approach Zone (350m)</button>
-                    <button class="btn-dashboard" onclick="sys_move(600)">Simulate GPS: Depart Zone (600m)</button>
-                </div>
-            </div>
-
-            <!-- Panel 2: Signal Infrastructure -->
-            <div class="dashboard-panel">
-                <h3>Signal System Control</h3>
-                <p class="data-label" style="text-align: center;">Target: Junction 4 Arterial</p>
-                <div class="signal-system">
-                    <div id="traffic-signal" class="signal-light signal-active-red">
-                        <div id="light-red" class="light"></div>
-                        <div id="light-amber" class="light"></div>
-                        <div id="light-green" class="light"></div>
-                    </div>
-                </div>
-                <div style="margin-top: 30px;">
-                    <button class="btn-dashboard btn-trigger" onclick="sys_trigger()">Execute Priority Trigger</button>
-                </div>
-            </div>
-
-            <!-- Panel 3: System Logs -->
-            <div class="dashboard-panel">
-                <h3>Priority Event Log</h3>
-                <div id="sys-log" class="sys-log">
-                    <div class="log-entry">Waiting for input...</div>
-                </div>
-            </div>
-
+    <!-- 800m On-Screen Alert Banner -->
+    <div id="alert-banner-800m">
+        <div class="alert-banner-text">
+            <span>🚨 RADAR PROXIMITY ALERT (≤ 800 m):</span>
+            <span id="alert-banner-msg">Ambulance approaching!</span>
+        </div>
+        <div class="alert-banner-actions">
+            <button class="btn-banner" onclick="switchDashboard('verification')">Open Case Verification</button>
+            <button class="btn-banner" onclick="sendBackendAction('dismiss_banner')">Dismiss</button>
         </div>
     </div>
 
+    <div id="main-portal">
+
+        <!-- DASHBOARD 1: STATION MASTER SIGNAL CONTROL -->
+        <section id="view-signal" class="dashboard-view active">
+            <div class="dashboard-panel">
+                <h3>
+                    <span>Station Master Signal Control — 4-Lane Interlock</span>
+                    <span id="active-green-summary" style="font-size: 13px; color: var(--green-signal);">ACTIVE GREEN: LANE 1 (NORTH)</span>
+                </h3>
+
+                <div id="lane-arrival-banner" class="arrival-callout">
+                    <div>
+                        <strong style="color: var(--cyan-primary);">RADAR LANE STATUS:</strong>
+                        <span id="ambulance-lane-status">No ambulance inside junction perimeter.</span>
+                    </div>
+                    <div id="signal-ver-status">
+                        <span class="status-pill status-idle">NO ACTIVE CASE</span>
+                    </div>
+                </div>
+
+                <div class="lanes-grid">
+                    <!-- Lane 1 -->
+                    <div id="lane-card-1" class="lane-card lane-green">
+                        <div class="lane-title">LANE 1</div>
+                        <div class="lane-dir">North Approach</div>
+                        <div id="amb-tag-1" class="ambulance-tag empty">🚑 AMBULANCE HERE</div>
+                        <div class="signal-housing">
+                            <div id="bulb-red-1" class="bulb red"></div>
+                            <div id="bulb-green-1" class="bulb green on"></div>
+                        </div>
+                        <div id="state-text-1" class="signal-state-label state-green">GREEN</div>
+                        <button class="btn-dashboard btn-green-action" onclick="requestLaneGreen(1)">Set Green</button>
+                    </div>
+
+                    <!-- Lane 2 -->
+                    <div id="lane-card-2" class="lane-card">
+                        <div class="lane-title">LANE 2</div>
+                        <div class="lane-dir">East Approach</div>
+                        <div id="amb-tag-2" class="ambulance-tag empty">🚑 AMBULANCE HERE</div>
+                        <div class="signal-housing">
+                            <div id="bulb-red-2" class="bulb red on"></div>
+                            <div id="bulb-green-2" class="bulb green"></div>
+                        </div>
+                        <div id="state-text-2" class="signal-state-label state-red">RED</div>
+                        <button class="btn-dashboard btn-green-action" onclick="requestLaneGreen(2)">Set Green</button>
+                    </div>
+
+                    <!-- Lane 3 -->
+                    <div id="lane-card-3" class="lane-card">
+                        <div class="lane-title">LANE 3</div>
+                        <div class="lane-dir">South Approach</div>
+                        <div id="amb-tag-3" class="ambulance-tag empty">🚑 AMBULANCE HERE</div>
+                        <div class="signal-housing">
+                            <div id="bulb-red-3" class="bulb red on"></div>
+                            <div id="bulb-green-3" class="bulb green"></div>
+                        </div>
+                        <div id="state-text-3" class="signal-state-label state-red">RED</div>
+                        <button class="btn-dashboard btn-green-action" onclick="requestLaneGreen(3)">Set Green</button>
+                    </div>
+
+                    <!-- Lane 4 -->
+                    <div id="lane-card-4" class="lane-card">
+                        <div class="lane-title">LANE 4</div>
+                        <div class="lane-dir">West Approach</div>
+                        <div id="amb-tag-4" class="ambulance-tag empty">🚑 AMBULANCE HERE</div>
+                        <div class="signal-housing">
+                            <div id="bulb-red-4" class="bulb red on"></div>
+                            <div id="bulb-green-4" class="bulb green"></div>
+                        </div>
+                        <div id="state-text-4" class="signal-state-label state-red">RED</div>
+                        <button class="btn-dashboard btn-green-action" onclick="requestLaneGreen(4)">Set Green</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Send Alert to Next Junction Station Master -->
+            <div class="dashboard-panel">
+                <h3>Next Junction Station Master Dispatch Alert</h3>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-top: 0;">
+                    Forward pre-clearance alert via C++ backend to the downstream junction along the ambulance's intended route.
+                </p>
+                <div class="next-junction-grid">
+                    <div class="form-group">
+                        <label for="next-junction-select">Ambulance Moving Toward (Next Junction)</label>
+                        <select id="next-junction-select">
+                            <option value="Junction 5 — North Corridor (City General Hospital)">Junction 5 — North Corridor (City General Hospital)</option>
+                            <option value="Junction 6 — East Expressway (Metro Trauma Center)">Junction 6 — East Expressway (Metro Trauma Center)</option>
+                            <option value="Junction 7 — South Ring Road (St. Jude Medical)">Junction 7 — South Ring Road (St. Jude Medical)</option>
+                            <option value="Junction 8 — West Arterial (Central Cardiac Unit)">Junction 8 — West Arterial (Central Cardiac Unit)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="alert-priority-note">Dispatch Note</label>
+                        <select id="alert-priority-note">
+                            <option value="Code 3 Critical — Pre-clear green corridor">Code 3 Critical — Pre-clear green corridor</option>
+                            <option value="Code 2 Urgent — High traffic density warning">Code 2 Urgent — High traffic density warning</option>
+                        </select>
+                    </div>
+                    <button class="btn-dashboard btn-trigger" style="width: auto; padding: 11px 20px;" onclick="requestNextJunctionAlert()">
+                        Send Alert to Next Station Master
+                    </button>
+                </div>
+                <div id="next-junction-feedback" class="forward-status"></div>
+            </div>
+        </section>
+
+        <!-- DASHBOARD 2: AMBULANCE DETAILS & CASE VERIFICATION -->
+        <section id="view-verification" class="dashboard-view">
+            <div class="dashboard-panel">
+                <h3>
+                    <span>Ambulance Details & Telemetry</span>
+                    <span id="det-ver-pill" class="status-pill status-idle">STANDBY</span>
+                </h3>
+
+                <div class="details-grid">
+                    <div class="data-point">
+                        <span class="data-label">Ambulance ID:</span>
+                        <span id="det-amb-id" class="data-value" style="color: var(--cyan-primary);">AMB-101</span>
+                    </div>
+                    <div class="data-point">
+                        <span class="data-label">Emergency Case ID:</span>
+                        <span id="det-case-id" class="data-value">CASE-9042-CARDIAC</span>
+                    </div>
+                    <div class="data-point">
+                        <span class="data-label">Assigned Unit / Crew:</span>
+                        <span class="data-value">Paramedic Unit Alpha-4</span>
+                    </div>
+                    <div class="data-point">
+                        <span class="data-label">Arrival Lane (Radar):</span>
+                        <span id="det-lane" class="data-value">None Detected</span>
+                    </div>
+                    <div class="data-point">
+                        <span class="data-label">Radar Distance:</span>
+                        <span id="det-distance" class="data-value">1200 m (Out of Range)</span>
+                    </div>
+                    <div class="data-point">
+                        <span class="data-label">Target Route:</span>
+                        <span id="det-route" class="data-value">Junction 5 — North Corridor</span>
+                    </div>
+                </div>
+
+                <div id="radar-verification-box" class="radar-verification-box">
+                    <h4 id="ver-box-title" style="margin: 0 0 8px 0; color: var(--amber-signal);">
+                        ⚠️ RADAR DETECTION: CASE VERIFICATION REQUIRED
+                    </h4>
+                    <p id="ver-box-desc" style="margin: 0 0 16px 0; font-size: 14px; color: #ddd;">
+                        Ambulance has entered the radar zone. Verify emergency credentials below before granting green signal priority.
+                    </p>
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                        <button id="btn-verify-case" class="btn-dashboard btn-green-action" style="width: auto; padding: 12px 22px;" onclick="sendBackendAction('verify')">
+                            ✔ Verify Emergency Case
+                        </button>
+                        <button id="btn-go-signal-control" class="btn-dashboard btn-trigger" style="width: auto; padding: 12px 22px; display: none;" onclick="switchDashboard('signal')">
+                            Move to Station Master Signal Control →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DASHBOARD 3: SAMPLE TEST -->
+        <section id="view-test" class="dashboard-view">
+            <div class="dashboard-panel">
+                <h3>Sample Test — C++ Radar Sensor Simulator</h3>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-top: 0; margin-bottom: 18px;">
+                    Sends simulated radar readings directly to the C++ backend. Triggering <strong>800 m</strong> sends an on-screen alert and verification request; reaching <strong>350 cm</strong> triggers the close-range radar beep.
+                </p>
+
+                <div class="test-controls-grid">
+                    <div class="form-group">
+                        <label for="test-lane-select">Select Ambulance Arrival Lane</label>
+                        <select id="test-lane-select">
+                            <option value="1">Lane 1 — North Approach</option>
+                            <option value="2">Lane 2 — East Approach</option>
+                            <option value="3">Lane 3 — South Approach</option>
+                            <option value="4">Lane 4 — West Approach</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="test-dest-select">Intended Next Junction Direction</label>
+                        <select id="test-dest-select">
+                            <option value="Junction 5 — North Corridor (City General Hospital)">Junction 5 — North Corridor</option>
+                            <option value="Junction 6 — East Expressway (Metro Trauma Center)">Junction 6 — East Expressway</option>
+                            <option value="Junction 7 — South Ring Road (St. Jude Medical)">Junction 7 — South Ring Road</option>
+                            <option value="Junction 8 — West Arterial (Central Cardiac Unit)">Junction 8 — West Arterial</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="margin-top: 18px; padding: 14px; background: rgba(0,0,0,0.3); border-radius: 8px; border: 1px solid var(--border-subtle);">
+                    <div style="display: flex; justify-content: space-between; font-size: 13px;">
+                        <span>Live C++ Backend Telemetry:</span>
+                        <strong id="test-live-readout" style="color: var(--cyan-primary);">1200 m (Idle)</strong>
+                    </div>
+                </div>
+
+                <div class="test-buttons-row">
+                    <button class="btn-dashboard" onclick="triggerSim800()">
+                        1. Simulate Arrive Near 800 m (Screen Alert)
+                    </button>
+                    <button class="btn-dashboard" onclick="triggerSim350()">
+                        2. Simulate Radar Near 350 cm (Trigger Beep)
+                    </button>
+                    <button class="btn-dashboard btn-trigger" onclick="runAutoApproachTest()">
+                        ▶ Run Live Auto-Approach (900m → 350cm)
+                    </button>
+                    <button class="btn-dashboard" onclick="triggerReset()">
+                        ↺ Reset Simulation (1200 m)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Persistent Right Panel: C++ Backend Event Log -->
+        <aside class="dashboard-panel">
+            <h3>C++ Backend Event Log</h3>
+            <div id="sys-log" class="sys-log"></div>
+        </aside>
+
+    </div>
+
     <script>
-        class AmbulanceSystem {
-            constructor(id, distance) {
-                this.id = id;
-                this.distance = distance;
-                this.verified = false;
-            }
-            verifyCase() { this.verified = true; }
-            updateDistance(newDist) { this.distance = newDist; }
-            triggerAutomation(threshold) {
-                if (this.distance <= threshold) {
-                    if (this.verified) { return "GREEN"; }
-                    else { return "BLOCKED_UNVERIFIED"; }
-                }
-                return "TOO_FAR";
-            }
-        }
-
-        const myAmbulance = new AmbulanceSystem("AMB-101", 600);
-        const threshold = 500;
-
-        window.onload = function() {
-            logSystemEvent("Dashboard connected. Session authenticated via Login Gateway.");
+        const API_BASE = "http://localhost:8080";
+        const laneNames = {
+            1: "Lane 1 (North)",
+            2: "Lane 2 (East)",
+            3: "Lane 3 (South)",
+            4: "Lane 4 (West)"
         };
 
-        function updateDashboard(logMessage, signalState = "RED") {
-            document.getElementById("dist").innerText = myAmbulance.distance;
-            
-            const pill = document.getElementById("ver-pill");
-            if (myAmbulance.verified) {
-                pill.innerText = "VERIFIED";
-                pill.className = "status-pill status-verified";
-            } else {
-                pill.innerText = "PENDING";
-                pill.className = "status-pill status-pending";
-            }
+        let lastBeepState = false;
+        let autoTimer = null;
 
-            const signalBox = document.getElementById("traffic-signal");
-            if (signalState === "GREEN") {
-                signalBox.className = "signal-light signal-active-green";
-            } else {
-                signalBox.className = "signal-light signal-active-red";
-            }
+        // Web Audio API Beep Generator (350 cm Radar)
+        let audioCtx = null;
 
-            logSystemEvent(logMessage);
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === "suspended") {
+                audioCtx.resume();
+            }
+            return audioCtx;
         }
 
-        function logSystemEvent(message) {
+        function playRadarBeep(count = 3) {
+            try {
+                const ctx = getAudioContext();
+                for (let i = 0; i < count; i++) {
+                    const startTime = ctx.currentTime + i * 0.24;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(980, startTime);
+                    osc.frequency.setValueAtTime(1280, startTime + 0.08);
+
+                    gain.gain.setValueAtTime(0.28, startTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.18);
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+
+                    osc.start(startTime);
+                    osc.stop(startTime + 0.19);
+                }
+            } catch (e) {
+                console.warn("Click 'Test Beep' once to unlock audio.");
+            }
+        }
+
+        function unlockAndTestBeep() {
+            getAudioContext();
+            playRadarBeep(2);
+        }
+
+        async function handleLogout() {
+            try {
+                await fetch(`${API_BASE}/api/logout`);
+            } catch (e) {}
+            sessionStorage.clear();
+            window.location.href = `${API_BASE}/login.html`;
+        }
+
+        // Backend HTTP Bridge
+        async function fetchBackendState() {
+            try {
+                const res = await fetch(`${API_BASE}/api/state`);
+                const data = await res.json();
+                setConnectionStatus(true);
+                syncUIWithBackend(data);
+            } catch (err) {
+                setConnectionStatus(false);
+            }
+        }
+
+        async function sendBackendAction(cmd, params = {}) {
+            try {
+                const query = new URLSearchParams({ cmd, ...params }).toString();
+                const res = await fetch(`${API_BASE}/api/action?${query}`);
+                const data = await res.json();
+                setConnectionStatus(true);
+
+                if (!data.ok && data.error) {
+                    alert(data.error);
+                    if (data.error.includes("Dashboard 2")) {
+                        switchDashboard("verification");
+                    }
+                }
+                syncUIWithBackend(data);
+            } catch (err) {
+                setConnectionStatus(false);
+                alert("Cannot reach C++ backend on http://localhost:8080. Please run ambulance.exe first.");
+            }
+        }
+
+        function setConnectionStatus(isOnline) {
+            const dot = document.getElementById("backend-dot");
+            const txt = document.getElementById("backend-status-text");
+            if (isOnline) {
+                dot.className = "status-dot connected";
+                txt.innerText = "C++ Online";
+                txt.style.color = "#7dff9b";
+            } else {
+                dot.className = "status-dot offline";
+                txt.innerText = "C++ Offline";
+                txt.style.color = "#ff6b6b";
+            }
+        }
+
+        function syncUIWithBackend(data) {
+            // Update logged-in operator & sector badge
+            const opName = sessionStorage.getItem("mf_operator") || data.operatorId;
+            const opSector = sessionStorage.getItem("mf_sector") || data.zoneSector;
+            document.getElementById("operator-display").innerText = `${opName} | ${opSector}`;
+
+            // Trigger 350cm radar beep on transition to close radar
+            if (data.inCloseRadar350cm && !lastBeepState) {
+                playRadarBeep(3);
+            }
+            lastBeepState = data.inCloseRadar350cm;
+
+            // 1. Update 4-Lane Signals (Dashboard 1)
+            for (let lane = 1; lane <= 4; lane++) {
+                const card = document.getElementById(`lane-card-${lane}`);
+                const redBulb = document.getElementById(`bulb-red-${lane}`);
+                const greenBulb = document.getElementById(`bulb-green-${lane}`);
+                const stateText = document.getElementById(`state-text-${lane}`);
+                const ambTag = document.getElementById(`amb-tag-${lane}`);
+
+                const isGreen = (lane === data.greenLane);
+                const hasAmbulance = (data.ambulanceActive && lane === data.ambulanceLane);
+
+                if (isGreen) {
+                    card.classList.add("lane-green");
+                    redBulb.classList.remove("on");
+                    greenBulb.classList.add("on");
+                    stateText.innerText = "GREEN";
+                    stateText.className = "signal-state-label state-green";
+                } else {
+                    card.classList.remove("lane-green");
+                    redBulb.classList.add("on");
+                    greenBulb.classList.remove("on");
+                    stateText.innerText = "RED";
+                    stateText.className = "signal-state-label state-red";
+                }
+
+                if (hasAmbulance) {
+                    card.classList.add("lane-ambulance");
+                    ambTag.classList.remove("empty");
+                    ambTag.innerText = data.inCloseRadar350cm ? "🚨 AT RADAR (350 cm)" : `🚑 ARRIVING (${data.distanceMeters} m)`;
+                } else {
+                    card.classList.remove("lane-ambulance");
+                    ambTag.classList.add("empty");
+                }
+            }
+
+            document.getElementById("active-green-summary").innerText =
+                `ACTIVE GREEN: ${laneNames[data.greenLane].toUpperCase()} (OTHERS RED)`;
+
+            const arrivalBanner = document.getElementById("lane-arrival-banner");
+            const arrivalStatus = document.getElementById("ambulance-lane-status");
+            const sigVerBadge = document.getElementById("signal-ver-status");
+
+            if (!data.ambulanceActive) {
+                arrivalBanner.classList.remove("radar-critical");
+                arrivalStatus.innerText = "No ambulance inside junction perimeter. Normal 4-lane cycle active.";
+                sigVerBadge.innerHTML = `<span class="status-pill status-idle">NO ACTIVE CASE</span>`;
+            } else {
+                const distLabel = data.inCloseRadar350cm ? "350 cm (CLOSE RADAR)" : `${data.distanceMeters} m`;
+                arrivalStatus.innerHTML = `Ambulance <strong>${data.ambulanceId}</strong> arrived in <strong>${laneNames[data.ambulanceLane]}</strong> — Distance: <strong>${distLabel}</strong>`;
+                arrivalBanner.classList.toggle("radar-critical", data.inCloseRadar350cm);
+
+                sigVerBadge.innerHTML = data.caseVerified
+                    ? `<span class="status-pill status-verified">VERIFIED — READY FOR GREEN</span>`
+                    : `<span class="status-pill status-pending">PENDING VERIFICATION</span>`;
+            }
+
+            if (data.lastForwardStatus) {
+                document.getElementById("next-junction-feedback").innerText = "✔ " + data.lastForwardStatus;
+            } else {
+                document.getElementById("next-junction-feedback").innerText = "";
+            }
+
+            // 2. Global 800m Alert Banner
+            const globalBanner = document.getElementById("alert-banner-800m");
+            if (data.alert800mActive) {
+                globalBanner.classList.add("active");
+                document.getElementById("alert-banner-msg").innerText = data.inCloseRadar350cm
+                    ? `CRITICAL PROXIMITY (350 cm): ${data.ambulanceId} at ${laneNames[data.ambulanceLane]} radar!`
+                    : `Ambulance ${data.ambulanceId} arrived near ${data.distanceMeters} m on ${laneNames[data.ambulanceLane]}!`;
+            } else {
+                globalBanner.classList.remove("active");
+            }
+
+            // 3. Dashboard 2: Details & Verification
+            document.getElementById("det-amb-id").innerText = data.ambulanceId;
+            document.getElementById("det-case-id").innerText = data.caseId;
+            document.getElementById("det-lane").innerText = data.ambulanceActive ? laneNames[data.ambulanceLane] : "None Detected";
+            document.getElementById("det-distance").innerText = !data.ambulanceActive
+                ? "1200 m (Out of Range)"
+                : (data.inCloseRadar350cm ? "350 cm (Close-Range Radar)" : `${data.distanceMeters} m`);
+            document.getElementById("det-route").innerText = data.nextJunctionTarget;
+
+            const detPill = document.getElementById("det-ver-pill");
+            const verBox = document.getElementById("radar-verification-box");
+            const navBadge = document.getElementById("verify-nav-badge");
+
+            if (!data.ambulanceActive) {
+                detPill.innerText = "STANDBY";
+                detPill.className = "status-pill status-idle";
+                verBox.classList.remove("visible", "verified-state");
+                navBadge.classList.remove("visible");
+            } else {
+                verBox.classList.add("visible");
+                if (data.caseVerified) {
+                    detPill.innerText = "VERIFIED";
+                    detPill.className = "status-pill status-verified";
+                    navBadge.classList.remove("visible");
+
+                    verBox.classList.add("verified-state");
+                    document.getElementById("ver-box-title").style.color = "var(--green-signal)";
+                    document.getElementById("ver-box-title").innerText = "✔ EMERGENCY CASE VERIFIED";
+                    document.getElementById("ver-box-desc").innerText =
+                        `Ambulance ${data.ambulanceId} on ${laneNames[data.ambulanceLane]} is verified. Move to Station Master Signal Control to set ${laneNames[data.ambulanceLane]} to GREEN.`;
+
+                    document.getElementById("btn-verify-case").style.display = "none";
+                    document.getElementById("btn-go-signal-control").style.display = "inline-block";
+                } else {
+                    detPill.innerText = "PENDING VERIFICATION";
+                    detPill.className = "status-pill status-pending";
+                    navBadge.classList.add("visible");
+
+                    verBox.classList.remove("verified-state");
+                    document.getElementById("ver-box-title").style.color = "var(--amber-signal)";
+                    document.getElementById("ver-box-title").innerText = "⚠️ RADAR DETECTION: CASE VERIFICATION REQUIRED";
+                    document.getElementById("ver-box-desc").innerText =
+                        `Ambulance ${data.ambulanceId} detected on ${laneNames[data.ambulanceLane]} (${data.inCloseRadar350cm ? "350 cm" : data.distanceMeters + " m"}). Verify case here first, then move to Station Master Signal Control.`;
+
+                    document.getElementById("btn-verify-case").style.display = "inline-block";
+                    document.getElementById("btn-go-signal-control").style.display = "none";
+                }
+            }
+
+            // 4. Dashboard 3: Sample Test Readout
+            document.getElementById("test-live-readout").innerText = !data.ambulanceActive
+                ? "1200 m (Idle)"
+                : (data.inCloseRadar350cm
+                    ? `350 cm (CLOSE RADAR) — ${laneNames[data.ambulanceLane]}`
+                    : `${data.distanceMeters} m — ${laneNames[data.ambulanceLane]}`);
+
+            // 5. Event Log
             const logBox = document.getElementById("sys-log");
-            const now = new Date();
-            const timeStr = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0') + ":" + now.getSeconds().toString().padStart(2, '0');
-            logBox.innerHTML += `<div class="log-entry"><span class="log-time">[${timeStr}]</span> ${message}</div>`;
+            logBox.innerHTML = data.logs.map(item => {
+                const cls = item.level === "alert" ? "log-alert" : (item.level === "warn" ? "log-warn" : "");
+                return `<div class="log-entry ${cls}"><span class="log-time">[${item.time}]</span> ${item.message}</div>`;
+            }).join("");
             logBox.scrollTop = logBox.scrollHeight;
         }
 
-        function sys_verify() {
-            myAmbulance.verifyCase();
-            updateDashboard("Dispatch authenticated emergency case via Station Master protocol.");
+        function switchDashboard(tabName) {
+            document.querySelectorAll(".dashboard-view").forEach(v => v.classList.remove("active"));
+            document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+            document.getElementById(`view-${tabName}`).classList.add("active");
+            document.getElementById(`tab-btn-${tabName}`).classList.add("active");
         }
 
-        function sys_move(newDist) {
-            myAmbulance.updateDistance(newDist);
-            updateDashboard(`GPS confirmed vehicle location update to ${newDist} meters.`);
+        function requestLaneGreen(lane) {
+            sendBackendAction("green", { lane });
         }
 
-        function sys_trigger() {
-            let result = myAmbulance.triggerAutomation(threshold);
-            let logMsg = "";
-            let sigState = "RED";
+        function requestNextJunctionAlert() {
+            const dest = document.getElementById("next-junction-select").value;
+            const note = document.getElementById("alert-priority-note").value;
+            sendBackendAction("next_junction", { dest, note });
+        }
 
-            if (result === "GREEN") {
-                logMsg = "AUTONOMOUS ACTUATION SUCCESSFUL. Signal 4 switched to GREEN. Lane cleared.";
-                sigState = "GREEN";
-            } else if (result === "BLOCKED_UNVERIFIED") {
-                logMsg = "CRITICAL FAILURE. Automated trigger blocked: Waiting for Station Master case verification.";
-            } else {
-                logMsg = "STATUS HOLD. Vehicle outside activation threshold. Normal signal cycle maintained.";
+        function triggerSim800() {
+            const lane = document.getElementById("test-lane-select").value;
+            const dest = document.getElementById("test-dest-select").value;
+            document.getElementById("next-junction-select").value = dest;
+            sendBackendAction("sim800", { lane, dest });
+        }
+
+        function triggerSim350() {
+            const lane = document.getElementById("test-lane-select").value;
+            const dest = document.getElementById("test-dest-select").value;
+            document.getElementById("next-junction-select").value = dest;
+            sendBackendAction("sim350", { lane, dest });
+        }
+
+        function triggerReset() {
+            if (autoTimer) {
+                clearInterval(autoTimer);
+                autoTimer = null;
             }
-            updateDashboard(logMsg, sigState);
+            sendBackendAction("reset");
         }
 
-        // Background Animation Script
-        const canvas = document.getElementById('background-canvas');
-        const ctx = canvas.getContext('2d');
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+        function runAutoApproachTest() {
+            if (autoTimer) clearInterval(autoTimer);
+            const lane = document.getElementById("test-lane-select").value;
+            const dest = document.getElementById("test-dest-select").value;
+            document.getElementById("next-junction-select").value = dest;
 
-        const particles = [];
-        for (let i = 0; i < 60; i++) {
-            particles.push({
-                x: Math.random() * canvas.width,
-                y: Math.random() * canvas.height,
-                size: Math.random() * 2,
-                speed: 0.1 + Math.random() * 0.3
+            sendBackendAction("reset").then(() => {
+                let dist = 950;
+                autoTimer = setInterval(() => {
+                    dist -= 150;
+                    if (dist > 350) {
+                        sendBackendAction("step", { lane, dist, dest });
+                    } else {
+                        clearInterval(autoTimer);
+                        autoTimer = null;
+                        sendBackendAction("sim350", { lane, dest });
+                    }
+                }, 1300);
             });
         }
 
+        window.onload = function() {
+            fetchBackendState();
+            setInterval(fetchBackendState, 600);
+        };
+
+        const canvas = document.getElementById("background-canvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const particles = Array.from({ length: 50 }, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            size: Math.random() * 2,
+            speed: 0.12 + Math.random() * 0.25
+        }));
         function animateBackground() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = "rgba(0, 198, 255, 0.4)";
-            
+            ctx.fillStyle = "rgba(0, 198, 255, 0.35)";
             particles.forEach(p => {
                 p.y -= p.speed;
                 if (p.y < 0) p.y = canvas.height;
@@ -383,18 +1034,6 @@
                 ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
                 ctx.fill();
             });
-
-            ctx.strokeStyle = "rgba(0, 242, 254, 0.05)";
-            ctx.lineWidth = 1;
-            for (let i = 0; i < canvas.width; i += 100) {
-                ctx.beginPath();
-                ctx.moveTo(i, 0); ctx.lineTo(i + (Math.sin(Date.now() / 1000) * 20), canvas.height); ctx.stroke();
-            }
-            for (let i = 0; i < canvas.height; i += 100) {
-                ctx.beginPath();
-                ctx.moveTo(0, i); ctx.lineTo(canvas.width, i); ctx.stroke();
-            }
-
             requestAnimationFrame(animateBackground);
         }
         animateBackground();
